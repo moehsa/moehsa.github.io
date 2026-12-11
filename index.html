@@ -1,6 +1,301 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MOEHSA</title><style> *{box-sizing:border-box}body{margin:0;background:#f2f6f3;color:#183328;font:16px system-ui}header{background:#075b32;color:white;padding:24px}h1{margin:0}main{max-width:760px;margin:auto;padding:18px}section{background:white;border:1px solid #dce7df;border-radius:16px;padding:20px;margin-bottom:16px}input,select,button{font:inherit;width:100%;padding:13px;margin:6px 0;border:1px solid #cbd9ce;border-radius:9px}button{background:#087443;color:white;border:0;font-weight:600}nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}small{color:#536b5c}article{border-top:1px solid #ddd;padding:12px 0;overflow-wrap:anywhere}#msg{white-space:pre-wrap;color:#854d0e}</style><header><h1>MOEHSA</h1>Gestión de servicios técnicos</header><main><p id="msg" role="status"></p><section id="login"><h2>Iniciar sesión</h2><form id="auth"><input id="email" type="email" placeholder="Correo electrónico" required><input id="pass" type="password" placeholder="Contraseña" required><button>Ingresar</button></form></section><div id="panel" hidden><section><h2 id="welcome"></h2><nav id="nav"></nav><button id="logout">Cerrar sesión</button></section><section id="content"></section></div></main><script type="module">
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOEHSA</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef4f0;color:#17382b;font:16px system-ui}
+header{background:#075b32;color:white;padding:24px}
+h1{margin:0;font-size:32px}
+main{max-width:850px;margin:auto;padding:16px}
+section,article{background:white;border:1px solid #d4e2d8;border-radius:14px;padding:18px;margin-bottom:14px}
+input,select,textarea,button{font:inherit;width:100%;padding:12px;margin:6px 0;border:1px solid #c5d6cb;border-radius:9px}
+button{background:#087443;color:white;border:0;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label{display:block;margin-top:8px;font-weight:600}
+textarea{min-height:85px}
+#msg{color:#975a16;white-space:pre-wrap}
+.qr{background:white;padding:16px;width:fit-content;margin:12px auto}
+small{color:#526b5d}
+[hidden]{display:none!important}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<header>
+<h1>MOEHSA</h1>
+Gestión de servicios técnicos
+</header>
+<main>
+<p id="msg" role="status"></p>
+<section id="login">
+<h2>Iniciar sesión</h2>
+<form id="auth">
+<input id="email" type="email" placeholder="Correo electrónico" required>
+<input id="pass" type="password" placeholder="Contraseña" required>
+<button>Ingresar</button>
+</form>
+</section>
+<div id="panel" hidden>
+<section>
+<h2 id="welcome"></h2>
+<nav id="nav"></nav>
+<button id="logout">Cerrar sesión</button>
+</section>
+<section id="content"></section>
+</div>
+</main>
+<script type="module">
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-const db=createClient('https://ozzlpxpnmhtiwxhzudkq.supabase.co','sb_publishable_Xj-XGLnHtaPql6HtH860xA_mehcXDgN');const $=id=>document.getElementById(id);let profile;const msg=t=>$('msg').textContent=t||'';const el=(tag,t)=>{let e=document.createElement(tag);e.textContent=t;return e};const tables={clientes:'Clientes',equipos:'Equipos',servicios:'Servicios',mantenimientos:'Historial técnico'};
-async function show(table){msg('');let c=$('content');c.replaceChildren(el('h2',tables[table]));let {data,error}=await db.from(table).select('*').limit(100);if(error){msg(error.message);return}if(!data.length)c.append(el('p','Sin registros'));for(let r of data){let a=el('article','');for(let [k,v] of Object.entries(r)){if(v!==null&& !['id','cliente_id','equipo_id','servicio_id','codigo_qr'].includes(k))a.append(el('div',k.replaceAll('_',' ')+': '+v));}c.append(a)}if(profile.rol==='administrador'&&table==='clientes'){let f=document.createElement('form');for(let k of ['empresa','contacto','telefono','correo','direccion']){let i=document.createElement('input');i.name=k;i.placeholder=k;i.required=k==='empresa';f.append(i)}let b=el('button','Registrar cliente');f.append(b);f.onsubmit=async e=>{e.preventDefault();let {error}=await db.from('clientes').insert(Object.fromEntries(new FormData(f)));if(error)msg(error.message);else show(table)};c.append(el('h3','Nuevo cliente'),f)}}
-async function init(){let {data:{session}}=await db.auth.getSession();$('login').hidden=!!session;$('panel').hidden=!session;if(!session)return;let {data,error}=await db.from('usuarios').select('nombre,rol').eq('id',session.user.id).single();if(error){msg('No se pudo verificar el perfil: '+error.message);return}profile=data;$('welcome').textContent=data.nombre+' · '+data.rol;$('nav').replaceChildren();for(let [k,v] of Object.entries(tables)){let b=el('button',v);b.onclick=()=>show(k);$('nav').append(b)}show('equipos')}
-$('auth').onsubmit=async e=>{e.preventDefault();msg('Conectando…');let {error}=await db.auth.signInWithPassword({email:$('email').value,password:$('pass').value});$('pass').value='';if(error)msg(error.message);else{msg('');init()}};$('logout').onclick=async()=>{await db.auth.signOut();$('content').replaceChildren();init()};init();</script></html>
+
+const db=createClient(
+'https://ozzlpxpnmhtiwxhzudkq.supabase.co',
+'sb_publishable_Xj-XGLnHtaPql6HtH860xA_mehcXDgN'
+);
+
+const $=id=>document.getElementById(id);
+const msg=t=>$('msg').textContent=t||'';
+let profile=null;
+let view=0;
+
+const tables={
+clientes:'Clientes',
+equipos:'Equipos',
+servicios:'Servicios',
+mantenimientos:'Historial técnico'
+};
+
+function el(tag,text=''){
+const e=document.createElement(tag);
+e.textContent=text;
+return e;
+}
+
+function button(text,action){
+const b=el('button',text);
+b.type='button';
+b.onclick=action;
+return b;
+}
+
+function field(f,name,label,type='text',required=false){
+f.append(el('label',label));
+const i=document.createElement(type==='textarea'?'textarea':'input');
+if(type!=='textarea')i.type=type;
+i.name=name;
+i.required=required;
+if(type==='number')i.step='any';
+f.append(i);
+return i;
+}
+
+async function dropdown(f,name,label,table,format,required=true){
+f.append(el('label',label));
+const s=document.createElement('select');
+s.name=name;
+s.required=required;
+s.append(new Option('Seleccionar',''));
+const {data,error}=await db.from(table).select('*');
+if(error)throw error;
+for(const r of data)s.append(new Option(format(r),r.id));
+f.append(s);
+return s;
+}
+
+function equipmentName(r){
+return [r.tipo,r.marca,r.modelo,r.serie].filter(Boolean).join(' - ');
+}
+
+async function makeForm(table,c){
+const f=document.createElement('form');
+
+if(table==='clientes'){
+field(f,'empresa','Nombre de empresa','text',true);
+field(f,'contacto','Persona de contacto');
+field(f,'telefono','Teléfono','tel');
+field(f,'correo','Correo electrónico','email');
+field(f,'direccion','Dirección');
+}
+
+if(table==='equipos'){
+await dropdown(f,'cliente_id','Cliente','clientes',r=>r.empresa);
+field(f,'tipo','Tipo de equipo','text',true);
+field(f,'marca','Marca');
+field(f,'modelo','Modelo');
+field(f,'serie','Número de serie');
+field(f,'capacidad','Capacidad');
+field(f,'horometro','Horómetro','number');
+}
+
+if(table==='mantenimientos'){
+await dropdown(f,'equipo_id','Equipo','equipos',equipmentName);
+await dropdown(f,'servicio_id','Servicio','servicios',r=>r.nombre,false);
+field(f,'fecha','Fecha','date',true).value=new Date().toLocaleDateString('en-CA');
+field(f,'horometro','Horómetro','number');
+field(f,'tecnico','Técnico responsable');
+field(f,'diagnostico','Diagnóstico','textarea');
+field(f,'trabajo_realizado','Trabajo realizado','textarea');
+field(f,'repuestos','Repuestos utilizados','textarea');
+field(f,'recomendaciones','Recomendaciones','textarea');
+field(f,'proximo_mantenimiento','Próximo mantenimiento','date');
+field(f,'proximo_horometro','Próximo horómetro','number');
+field(f,'costo','Costo en lempiras','number');
+}
+
+const b=el('button','Guardar registro');
+b.type='submit';
+f.append(b);
+
+f.onsubmit=async e=>{
+e.preventDefault();
+b.disabled=true;
+msg('Guardando...');
+try{
+const values=Object.fromEntries(new FormData(f));
+for(const k of Object.keys(values)){
+if(values[k]==='')delete values[k];
+}
+for(const k of ['horometro','proximo_horometro','costo']){
+if(k in values)values[k]=Number(values[k]);
+}
+if(table==='equipos')values.codigo_qr=crypto.randomUUID();
+const {error}=await db.from(table).insert(values);
+if(error)throw error;
+await show(table);
+msg('Registro guardado correctamente.');
+}catch(error){
+msg(error.message);
+}finally{
+b.disabled=false;
+}
+};
+
+c.append(el('h3','Nuevo registro'),f);
+}
+
+function addQR(a,r){
+if(!r.codigo_qr)return;
+a.append(button('Mostrar código QR',()=>{
+if(a.querySelector('.qr'))return;
+const q=el('div');
+q.className='qr';
+a.append(q);
+const url=new URL(location.origin+location.pathname);
+url.searchParams.set('qr',r.codigo_qr);
+if(typeof QRCode==='undefined'){
+q.textContent=url.href;
+return;
+}
+new QRCode(q,{text:url.href,width:200,height:200});
+a.append(button('Copiar enlace del equipo',async()=>{
+try{
+await navigator.clipboard.writeText(url.href);
+msg('Enlace copiado.');
+}catch{
+msg(url.href);
+}
+}));
+}));
+}
+
+async function show(table,filter=null){
+const current=++view;
+msg('');
+const c=$('content');
+c.replaceChildren(el('h2',tables[table]));
+
+try{
+let query=db.from(table).select('*').limit(100);
+if(filter&&table==='equipos')query=query.eq('codigo_qr',filter);
+if(filter&&table==='mantenimientos')query=query.eq('equipo_id',filter);
+
+const {data,error}=await query;
+if(current!==view)return;
+if(error)throw error;
+
+if(profile.rol==='administrador'&&table!=='servicios'&&!filter){
+await makeForm(table,c);
+}
+
+if(!data.length)c.append(el('p','Sin registros'));
+
+for(const r of data){
+const a=el('article');
+for(const [k,v] of Object.entries(r)){
+if(v!==null&&!['id','cliente_id','equipo_id','servicio_id','codigo_qr'].includes(k)){
+a.append(el('div',k.replaceAll('_',' ')+': '+v));
+}
+}
+if(table==='equipos'){
+addQR(a,r);
+a.append(button('Ver historial del equipo',()=>show('mantenimientos',r.id)));
+}
+c.append(a);
+}
+}catch(error){
+msg(error.message);
+}
+}
+
+async function init(){
+const {data:{session}}=await db.auth.getSession();
+$('login').hidden=!!session;
+$('panel').hidden=true;
+profile=null;
+if(!session)return;
+
+const {data,error}=await db.from('usuarios')
+.select('nombre,rol')
+.eq('id',session.user.id).single();
+
+if(error){
+msg('No se pudo verificar el perfil: '+error.message);
+await db.auth.signOut();
+$('login').hidden=false;
+return;
+}
+
+profile=data;
+$('panel').hidden=false;
+$('welcome').textContent=data.nombre+' · '+data.rol;
+$('nav').replaceChildren();
+
+for(const [k,v] of Object.entries(tables)){
+$('nav').append(button(v,()=>show(k)));
+}
+
+const qr=new URLSearchParams(location.search).get('qr');
+show('equipos',qr);
+}
+
+$('auth').onsubmit=async e=>{
+e.preventDefault();
+msg('Conectando...');
+const {error}=await db.auth.signInWithPassword({
+email:$('email').value,
+password:$('pass').value
+});
+$('pass').value='';
+if(error)msg(error.message);
+else{
+msg('');
+await init();
+}
+};
+
+$('logout').onclick=async()=>{
+await db.auth.signOut();
+view++;
+$('content').replaceChildren();
+msg('');
+await init();
+};
+
+init();
+</script>
+</body>
+</html>
